@@ -39,6 +39,8 @@ def clean_text(text):
     Suggestion: input one line at a time.
     '''
     text = re.sub(r':', '.', text).strip() # saying things start a new sentence
+    text = re.sub(r'؟', '.', text).strip()
+    text = re.sub(r'!', '.', text).strip()
     text = re.sub(r'[{}]', '.', text).strip() # referencing citations are considered separate sentences
     text = re.sub(r'\.(\s*\.)+', '.', text).strip() # replace multiple dots with a single dot as a result of the above two substitutions
     pattern = re.compile(r'[!\"\'\(\)\*,\\\-/;\[\]`{}\~«»؟،؛–0-9\u200f]', re.UNICODE) # remove unwanted punctuation and digits
