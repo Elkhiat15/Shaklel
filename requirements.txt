@@ -2,3 +2,5 @@ numpy
 pandas
 scikit_learn
 torch
+TorchCRF
+tqdm

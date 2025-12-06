@@ -1,87 +1,103 @@
 import re
-import os
-
-def clean_dataset(dataset_path, output_dir):
-    '''
-    dataset_path: str, path to the input dataset file
-    output_dir: str, path to the directory to save the cleaned dataset
-    '''
-    if not os.path.exists(output_dir):
-        os.makedirs(output_dir)
+from constants.values import *
+ 
+def _clean_text_lines(lines):
+    """
+    Clean text lines by removing unwanted characters and normalizing whitespace.
     
-    if not os.path.isfile(dataset_path):
-        raise FileNotFoundError(f"Dataset file not found: {dataset_path}")
+    Args:
+        lines: List of text strings to clean
     
-    with open(dataset_path, 'r', encoding='utf-8') as f:
-        lines = f.readlines()
+    Returns:
+        list: Cleaned text strings
+    """
+    # Compile regex patterns once for efficiency
+    numbers_pattern = re.compile(r'\(\s*(\d+)\s*\)|\(\s*(\d+)\s*\/\s*(\d+)\s*\)|\d+')
+    brackets_pattern = re.compile(r'[\[\{\(\]\}\)]')
+    slashes_pattern = re.compile(r'[/\\-]')
+    special_chars_pattern = re.compile(r'[,»–\';«*\u200f"\\~`]')
+    whitespace_pattern = re.compile(r'\s+')
     
-    all_cleaned = []
-    all_plain = []
-    
+    cleaned_lines = []
     for line in lines:
-        cleaned_lines, plain_cleaned_lines = clean_text(line)
-        all_cleaned.extend(cleaned_lines)
-        all_plain.extend(plain_cleaned_lines)
+        # Remove numbers and brackets with numbers
+        line = numbers_pattern.sub('', line)
+        # Remove all bracket types
+        line = brackets_pattern.sub('', line)
+        # Remove slashes and hyphens
+        line = slashes_pattern.sub('', line)
+        # Remove other special characters
+        line = special_chars_pattern.sub('', line)
+        # Normalize whitespace
+        line = whitespace_pattern.sub(' ', line)
+        cleaned_lines.append(line)
     
-    with open(os.path.join(output_dir, 'cleaned.txt'), 'w', encoding='utf-8') as f:
-        f.write('\n'.join(all_cleaned) + '\n')
+    return cleaned_lines
+
+def remove_diacritics(lines):
     
-    with open(os.path.join(output_dir, 'plain_cleaned.txt'), 'w', encoding='utf-8') as f:
-        f.write('\n'.join(all_plain) + '\n')
+    diacritics_pattern = re.compile(r'[\u064B-\u065F\u0670\uFE70-\uFE7F]')
+    return [diacritics_pattern.sub('', line) for line in lines]
 
-def clean_text(text):
-    '''
-    text: str, input text to be cleaned
-
-    return: Tup[[str], [str]], ( cleaned text, plain cleaned text without diacritics )
-    __________________________________________________________________________
-    This function removes specific punctuation marks, digits, and outputs sentences from a single line.
-    Suggestion: input one line at a time.
-    '''
-    text = re.sub(r':', '.', text).strip() # saying things start a new sentence
-    text = re.sub(r'؟', '.', text).strip()
-    text = re.sub(r'!', '.', text).strip()
-    text = re.sub(r'[{}]', '.', text).strip() # referencing citations are considered separate sentences
-    text = re.sub(r'\.(\s*\.)+', '.', text).strip() # replace multiple dots with a single dot as a result of the above two substitutions
-    pattern = re.compile(r'[!\"\'\(\)\*,\\\-/;\[\]`{}\~«»؟،؛–0-9\u200f]', re.UNICODE) # remove unwanted punctuation and digits
-    text = re.sub(pattern, '', text)
-    text = re.sub(r'\s+', ' ', text).strip() # normalize whitespaces
-    text = re.sub(r'\.+', '.', text).strip() # remove ellipses if any
-    plain_text = re.sub(r'[\u064B-\u065F]', '', text) # remove Arabic diacritics for plain version
-    inline_sentences = [s.strip() for s in text.split('.') if s.strip()] # split into sentences
-    inline_plain_sentences = [s.strip() for s in plain_text.split('.') if s.strip()] # split into plain sentences
-    return inline_sentences, inline_plain_sentences
-
-def reconstruct_sentence(original_text, diacritized_sentences):
-
-    diacritized_chars = list("".join(diacritized_sentences).replace(" ", ""))
-    remove_pattern = re.compile(r'[!\"\'\(\)\*,\\\-/;\[\]`{}\~«»؟،؛–0-9\u200f:{}\.]', re.UNICODE)
-    diacritic_pattern = re.compile(r'[\u064B-\u065F]')
+def _preprocess_and_save(lines, data_type, dataset_path='', with_labels=False):
+    """
+    Clean text and save to files.
     
-    result = []
-    diacritized_idx = 0
-    for char in original_text:
-        if remove_pattern.match(char) or char.isspace():
-            result.append(char) # if original char is to be removed or space, keep it
-        elif diacritic_pattern.match(char):
-            result.append(char) # if original char is diacritic, keep it
-        else:
-            # This is a content character (base letter)
-            if diacritized_idx < len(diacritized_chars):
-                c_prime = diacritized_chars[diacritized_idx]
-                
-                if c_prime == char:
-                    result.append(c_prime)
-                    diacritized_idx += 1
-                    
-                    # After appending the character append following diacritics from diacritized_chars
-                    while diacritized_idx < len(diacritized_chars) and diacritic_pattern.match(diacritized_chars[diacritized_idx]):
-                        result.append(diacritized_chars[diacritized_idx])
-                        diacritized_idx += 1
-                else:
-                    # Mismatch - fallback to original char (This should not happen ideally)
-                    result.append(char)
-            else:
-                result.append(char)
+    Args:
+        lines: List of text strings to preprocess
+        data_type: Dataset type ('train', 'val', or 'test')
+        dataset_path: Path to dataset directory
+        with_labels: If True, save text with diacritics before removing them
+    
+    Returns:
+        list: Cleaned text strings without diacritics
+    """
+    lines = _clean_text_lines(lines)
+    if not lines:
+        return lines
+    
+    # Save cleaned text with diacritics if needed
+    if with_labels:
+        with_file_path = f'{OUTPUT_BASE}{data_type}_with.txt'
+        with open(with_file_path, 'a+', encoding='utf-8') as f:
+            f.write('\n'.join(lines) + '\n')
+    
+    # Remove diacritics
+    lines = remove_diacritics(lines)
+    
+    # Save cleaned text without diacritics
+    without_file_path = f'{OUTPUT_BASE}{data_type}_without.txt'
+    with open(without_file_path, 'a+', encoding='utf-8') as f:
+        f.write('\n'.join(lines) + '\n')
+    
+    return lines
 
-    return "".join(result)
+def preprocess_data(data_type, limit=None, dataset_path='.', with_labels=True):
+    """
+    Read raw data, clean it, and save to output files.
+    
+    Args:
+        data_type: Dataset type ('train', 'val', or 'test')
+        limit: Maximum number of lines to read (None for all)
+        dataset_path: Path to dataset directory
+        with_labels: If True, save intermediate files with diacritics
+    
+    Returns:
+        list: Preprocessed sentences
+    """
+    # Clear output files
+    with_file_path = f'{OUTPUT_BASE}{data_type}_with.txt'
+    without_file_path = f'{OUTPUT_BASE}{data_type}_without.txt'
+    
+    open(with_file_path, 'w', encoding='utf-8').close()
+    open(without_file_path, 'w', encoding='utf-8').close()
+    
+    # Read and preprocess data
+    input_file_path = f'{dataset_path}{data_type}.txt'
+    with open(input_file_path, 'r', encoding='utf-8') as f:
+        lines = [line.strip() for line in f.readlines()]
+        
+        if limit is not None:
+            lines = lines[:limit]
+        
+        return _preprocess_and_save(lines, data_type, dataset_path, with_labels=with_labels)
