@@ -5,3 +5,8 @@ myvenv
 myvenv/
 
 utils/
+
+__pycache__/
+__pycache__/*
+
+todo.py
