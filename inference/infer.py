@@ -19,14 +19,14 @@ def predict_sentence(model, original_sentence, max_len=400, char_to_index={},
     # Preprocess the sentence
     preprocessed_sentence = original_sentence.strip()
     preprocessed_sentence = _clean_text_lines([preprocessed_sentence])[0]
-    print(f"1: preprocessed_sentence: {preprocessed_sentence}\n\n")
+    # print(f"1: preprocessed_sentence: {preprocessed_sentence}\n\n")
     # tokenize the sentence
     preprocessed_sentence = re.compile(r'[\n\r\t]').sub('', preprocessed_sentence)
-    print(f"2: preprocessed_sentence: {preprocessed_sentence}\n\n")
+    # print(f"2: preprocessed_sentence: {preprocessed_sentence}\n\n")
 
     preprocessed_sentence = re.compile(r'\s+').sub(' ', preprocessed_sentence)
     preprocessed_sentence = preprocessed_sentence.strip()
-    print(f"3: preprocessed_sentence: {preprocessed_sentence}\n\n")
+    # print(f"3: preprocessed_sentence: {preprocessed_sentence}\n\n")
 
 
     tokenized_sentences = []

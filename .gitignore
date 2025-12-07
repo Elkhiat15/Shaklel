@@ -12,3 +12,8 @@ __pycache__/*
 todo.py
 
 *.txt
+
+*.pth
+best_models/
+
+output/

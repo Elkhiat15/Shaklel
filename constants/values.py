@@ -22,7 +22,7 @@ VALIDATION_BATCH_SIZE = 256
 # Paths (adaptable to Kaggle or local)
 DATASET_PATH = os.path.join(INPUT_BASE, 'data/')
 UTILS_PATH = os.path.join(INPUT_BASE, 'utils/')
-MODEL_PATH = os.path.join(OUTPUT_BASE, 'models/best.pth')
+MODEL_PATH = os.path.join(OUTPUT_BASE, 'best_models/best.pth')
 LOGS_PATH = os.path.join(OUTPUT_BASE, 'logs/')
 OUTPUT_PATH = os.path.join(OUTPUT_BASE, 'output/')
 
