@@ -243,13 +243,13 @@ def load_model(model_path, device=None):
         model.to(device)
         model.eval()
         
-        print(f"Loaded {model_type.upper()} model from {model_path}")
-        if 'final_accuracy' in checkpoint:
-            print(f"  Trained Accuracy: {checkpoint['final_accuracy'] * 100:.2f}%")
+        # print(f"Loaded {model_type.upper()} model from {model_path}")
+        # if 'final_accuracy' in checkpoint:
+            # print(f"  Trained Accuracy: {checkpoint['final_accuracy'] * 100:.2f}%")
         
     else:
         # Legacy: Load using pickle (backward compatibility)
-        print(f"Warning: Loading legacy .pkl format. Consider re-saving as .pth")
+        # print(f"Warning: Loading legacy .pkl format. Consider re-saving as .pth")
         with open(model_path, "rb") as file:
             model = pickle.load(file)
         model.to(device)
