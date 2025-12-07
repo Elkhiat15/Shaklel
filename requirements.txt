@@ -5,3 +5,4 @@ torch
 TorchCRF
 tqdm
 sklearn_crfsuite
+streamlit
