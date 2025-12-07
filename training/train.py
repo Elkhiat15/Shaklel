@@ -1,6 +1,6 @@
 from constants.values import * 
 from training.data_loading import create_dataloader
-from models.LSTM import BiLSTM
+from models.LSTM import BiLSTM, One_hot_BiLSTM
 from models.GRU import BiGRUModel
 from models.RNN import BiRNNModel
 import pickle
@@ -57,6 +57,10 @@ def train_model(model_type='bilstm', num_layers=5, embedding_size=300, hidden_si
     elif model_type.lower() == 'birnn':
         model = BiRNNModel(
             vocab_size, embedding_size, hidden_size, output_size, dropout_rate, num_layers
+        ).to(device)
+    elif model_type.lower() == 'bilstm-onehot':
+        model = One_hot_BiLSTM(
+                vocab_size, hidden_size, output_size, dropout_rate, num_layers
         ).to(device)
     else:
         raise ValueError(f"Unknown model type: {model_type}. Choose from 'bilstm', 'bigru', or 'birnn'.")
@@ -227,6 +231,10 @@ def load_model(model_path, device=None):
             model = BiRNNModel(
                 vocab_size, embedding_size, hidden_size, output_size, dropout_rate, num_layers
             )
+        elif model_type.lower() == 'bilstm-onehot':
+            model = One_hot_BiLSTM(
+                    vocab_size, hidden_size, output_size, dropout_rate, num_layers
+            )
         else:
             raise ValueError(f"Unknown model type: {model_type}")
         
@@ -235,13 +243,13 @@ def load_model(model_path, device=None):
         model.to(device)
         model.eval()
         
-        print(f"Loaded {model_type.upper()} model from {model_path}")
-        if 'final_accuracy' in checkpoint:
-            print(f"  Trained Accuracy: {checkpoint['final_accuracy'] * 100:.2f}%")
+        # print(f"Loaded {model_type.upper()} model from {model_path}")
+        # if 'final_accuracy' in checkpoint:
+            # print(f"  Trained Accuracy: {checkpoint['final_accuracy'] * 100:.2f}%")
         
     else:
         # Legacy: Load using pickle (backward compatibility)
-        print(f"Warning: Loading legacy .pkl format. Consider re-saving as .pth")
+        # print(f"Warning: Loading legacy .pkl format. Consider re-saving as .pth")
         with open(model_path, "rb") as file:
             model = pickle.load(file)
         model.to(device)
