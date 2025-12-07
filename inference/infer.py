@@ -2,6 +2,7 @@ from constants.values import *
 from preprocessing.preprocess import _clean_text_lines
 from preprocessing.tokenize import text_to_indices
 from training.train import load_model
+from models.CRF import infer_crf
 from torch.utils.data import TensorDataset, DataLoader
 import torch
 import re
@@ -98,9 +99,12 @@ def predict_sentence(model, original_sentence, max_len=400, char_to_index={},
 
 def infer(model_type='bilstm', test_sentence=''):
     
+    if model_type == 'crf':
+        return infer_crf(test_sentence)
     
     models_dir = os.path.join(OUTPUT_BASE, 'best_models')
     model_path = os.path.join(models_dir, f"{model_type}_best.pth")
+    
     if not os.path.exists(model_path):
         # Try legacy .pkl format
         model_path_legacy = os.path.join(models_dir, f"{model_type}_best.pkl")
