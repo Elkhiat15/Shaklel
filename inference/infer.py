@@ -51,7 +51,6 @@ def predict_sentence(model, original_sentence, max_len=400, char_to_index={},
             tokenized_sentences.append(sentence)
 
     sentence_sequences = text_to_indices(data=tokenized_sentences, char_to_index=char_to_index, max_len=max_len, device=device)
-    print(f"1: sentence_sequences: {sentence_sequences}\n")
     dataset = TensorDataset(sentence_sequences, sentence_sequences)
 
     dataloader = DataLoader(dataset, batch_size=batch_size)

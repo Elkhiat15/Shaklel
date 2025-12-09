@@ -1,6 +1,8 @@
 import re
 from constants.values import *
  
+
+
 def _clean_text_lines(lines):
     """
     Clean text lines by removing unwanted characters and normalizing whitespace.
@@ -16,6 +18,7 @@ def _clean_text_lines(lines):
     brackets_pattern = re.compile(r'[\[\{\(\]\}\)]')
     slashes_pattern = re.compile(r'[/\\-]')
     special_chars_pattern = re.compile(r'[,»–\';«*\u200f"\\~`]')
+    non_arabic_non_pun = re.compile(r'[^\u0600-\u06FF\s\.\,\!\:\;؟]+')
     whitespace_pattern = re.compile(r'\s+')
     
     cleaned_lines = []
@@ -28,6 +31,8 @@ def _clean_text_lines(lines):
         line = slashes_pattern.sub('', line)
         # Remove other special characters
         line = special_chars_pattern.sub('', line)
+        # Remove non arabic characters
+        line = non_arabic_non_pun.sub('', line)
         # Normalize whitespace
         line = whitespace_pattern.sub(' ', line)
         cleaned_lines.append(line)
