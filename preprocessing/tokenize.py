@@ -3,7 +3,7 @@ import re
 import textwrap
 import torch
 
-def _tokenize_into_sentences(data_type='test', dataset_path='.', max_len=200, with_labels=True):
+def _tokenize_into_sentences(data_type='test', dataset_path='.', max_len=200, diacritized=True):
     """
     Tokenize preprocessed data into fixed-length sentences.
     
@@ -11,7 +11,7 @@ def _tokenize_into_sentences(data_type='test', dataset_path='.', max_len=200, wi
         data_type: Dataset type ('train', 'test', or 'val')
         dataset_path: Path to dataset folder
         max_len: Maximum sentence length
-        with_labels: Whether to also tokenize diacritized data
+        diacritized: Whether to also tokenize diacritized data
     
     Returns:
         tuple: (sentences_without_diacritics, sentences_with_diacritics)
@@ -19,51 +19,47 @@ def _tokenize_into_sentences(data_type='test', dataset_path='.', max_len=200, wi
     data = []
     spaces = []
     
-    # Tokenize data without diacritics
     with open(f'{OUTPUT_BASE}{data_type}_without.txt', 'r', encoding='utf-8') as file:
         data_lines = file.readlines()
         for line in data_lines:
-            # Normalize whitespace
+            # Normalize whitespace and extraspace
             line = re.sub(r'[\n\r\t]', '', line)
             line = re.sub(r'\s+', ' ', line).strip()
 
-            # Split into sentences without cutting words
             sentences = textwrap.wrap(line, max_len)
 
             for sentence in sentences:
                 data.append(sentence)
-                # Count spaces inline
                 spaces.append(len(re.findall(r'\s', sentence)))
 
-    data_with_diacritics = []
+    diacritized_data = []
 
-    if with_labels:
-        spaces_index = 0
-        # tokenize data with diacritics
+    if diacritized:
+        spaces_idx = 0
         with open(f'{OUTPUT_BASE}{data_type}_with.txt', 'r', encoding='utf-8') as file:
-            data_with_diacritics_lines = file.readlines()
-            for i in range(len(data_with_diacritics_lines)):
-                data_with_diacritics_lines[i] = re.compile(r'[\n\r\t]').sub('', data_with_diacritics_lines[i])
-                data_with_diacritics_lines[i] = re.compile(r'\s+').sub(' ', data_with_diacritics_lines[i])
-                data_with_diacritics_lines[i] = data_with_diacritics_lines[i].strip()
+            diacritized_lines = file.readlines()
+            for i in range(len(diacritized_lines)):
+                diacritized_lines[i] = re.compile(r'[\n\r\t]').sub('', diacritized_lines[i])
+                diacritized_lines[i] = re.compile(r'\s+').sub(' ', diacritized_lines[i])
+                diacritized_lines[i] = diacritized_lines[i].strip()
 
-                remaining = data_with_diacritics_lines[i]
-                remaining_length = len(remaining)
-                while(remaining_length > 0):
-                    spaces_to_include = spaces[spaces_index]
-                    spaces_index += 1
-                    words = remaining.split()
+                final_line = diacritized_lines[i]
+                final_line_length = len(final_line)
+                while(final_line_length > 0):
+                    spaces_to_include = spaces[spaces_idx]
+                    spaces_idx += 1
+                    words = final_line.split()
                     if len(words) <= spaces_to_include + 1:
-                        data_with_diacritics.append(remaining.strip())
-                        remaining_length = 0
+                        diacritized_data.append(final_line.strip())
+                        final_line_length = 0
                         break
                     else:
                         sentence = ' '.join(words[:spaces_to_include + 1])
-                        data_with_diacritics.append(sentence.strip())
-                        remaining = ' '.join(words[spaces_to_include + 1:]).strip()
-                        remaining_length = len(remaining)
+                        diacritized_data.append(sentence.strip())
+                        final_line = ' '.join(words[spaces_to_include + 1:]).strip()
+                        final_line_length = len(final_line)
 
-    return data, data_with_diacritics
+    return data, diacritized_data
 
 def text_to_indices(data, char_to_index, max_len, device='cpu'):
     """
@@ -79,48 +75,44 @@ def text_to_indices(data, char_to_index, max_len, device='cpu'):
     
     return torch.tensor(data_sequences).to(device)
 
-def extract_diacritic_labels(data_with_diacritics, labels, max_len, device='cpu'):
+def extract_diacritic_labels(diacritized_data, labels, max_len, device='cpu'):
     
     data_labels = []
-    size = len(data_with_diacritics)
-    for sentence_index in range(size):
+    size = len(diacritized_data)
+    for sentence_idx in range(size):
         sentence_labels = []
-        sentence_size = len(data_with_diacritics[sentence_index])
-        index = 0
-        while index < sentence_size:
-            if ord(data_with_diacritics[sentence_index][index]) not in labels:
-                char_sequence = char_to_index[data_with_diacritics[sentence_index][index]]
+        sentence_size = len(diacritized_data[sentence_idx])
+        idx = 0
+        while idx < sentence_size:
+            if ord(diacritized_data[sentence_idx][idx]) not in labels:
+                char_sequence = char_to_index[diacritized_data[sentence_idx][idx]]
                 if char_sequence in UNWANTED_CHAR_INDICES:
                     # unwanted char
                     sentence_labels.append(NO_DIACRITIC_LABEL)
-                    index += 1
+                    idx += 1
                     continue
                 # char is not a diacritic
-                if (index + 1) < sentence_size and ord(data_with_diacritics[sentence_index][index + 1]) in labels:
-                    # char has a diacritic
-                    if ord(data_with_diacritics[sentence_index][index + 1]) == SHADDA_UNICODE:
-                        # char has a shadd diacritic
-                        if (index + 2) < sentence_size and ord(data_with_diacritics[sentence_index][index + 2]) in labels:
-                            # char has a shadd and another diacritic
-                            sentence_labels.append(labels[(SHADDA_UNICODE, ord(data_with_diacritics[sentence_index][index + 2]))])
-                            # skip next 2 diacritics chars
-                            index += 3  # increment by 3 to skip two diacritic chars
+                if (idx + 1) < sentence_size and ord(diacritized_data[sentence_idx][idx + 1]) in labels:
+                    # shaddah case
+                    if ord(diacritized_data[sentence_idx][idx + 1]) == SHADDA_UNICODE:
+                        if (idx + 2) < sentence_size and ord(diacritized_data[sentence_idx][idx + 2]) in labels:
+                            sentence_labels.append(labels[(SHADDA_UNICODE, ord(diacritized_data[sentence_idx][idx + 2]))])
+                            idx += 3  
                             continue
                         else:
-                            # char has a shadd and no other diacritic
+                            # char has a shaddah only 
                             sentence_labels.append(labels[SHADDA_UNICODE])
-                            # skip next diacritic char
-                            index += 2
+                            # skip next diacritic
+                            idx += 2
                             continue
-                    # char has a diacritic other than shadd
-                    sentence_labels.append(labels[ord(data_with_diacritics[sentence_index][index + 1])])
-                    # skip next diacritic char
-                    index += 2  # increment by 2 to skip one diacritic char
+                    sentence_labels.append(labels[ord(diacritized_data[sentence_idx][idx + 1])])
+                    # skip next diacritic
+                    idx += 2  
                     continue
                 else:
                     # char has no diacritic
                     sentence_labels.append(NO_DIACRITIC_LABEL)
-            index += 1  # increment by 1 for normal iteration
+            idx += 1 # move to the next char  
 
         data_labels.append(sentence_labels)
 

@@ -5,7 +5,7 @@ from preprocessing.tokenize import _tokenize_into_sentences, text_to_indices, ex
 from constants.values import PADDING_LABEL
 
 def create_dataloader(data_type='train', max_len=400, batch_size=256, dataset_path='', 
-                      char_to_index={}, labels={}, device='cpu', with_labels=True):
+                      char_to_index={}, labels={}, device='cpu', diacritized=True):
     """
     Create a PyTorch DataLoader for training or evaluation.
     
@@ -16,18 +16,18 @@ def create_dataloader(data_type='train', max_len=400, batch_size=256, dataset_pa
         dataset_path: Path to dataset folder
         char_to_index: Dictionary mapping characters to indices
         labels: Dictionary mapping diacritics to label indices
-        with_labels: Whether to include diacritic labels
+        diacritized: Whether to include diacritic labels
         device: PyTorch device ('cpu' or 'cuda')
     
     Returns:
         DataLoader: PyTorch DataLoader object
     """
     # Preprocess the data
-    preprocess_data(data_type=data_type, dataset_path=dataset_path, with_labels=with_labels)
+    preprocess_data(data_type=data_type, dataset_path=dataset_path, diacritized=diacritized)
 
     # Tokenize into sentences
     data, data_with_diacritics = _tokenize_into_sentences(
-        data_type=data_type, dataset_path=dataset_path, max_len=max_len, with_labels=with_labels
+        data_type=data_type, dataset_path=dataset_path, max_len=max_len, diacritized=diacritized
     )
 
     # Convert text to character indices
@@ -35,8 +35,7 @@ def create_dataloader(data_type='train', max_len=400, batch_size=256, dataset_pa
         data=data, char_to_index=char_to_index, max_len=max_len, device=device
     )
 
-    # Extract diacritic labels or create dummy labels
-    if with_labels:
+    if diacritized:
         data_labels = extract_diacritic_labels(
             data_with_diacritics=data_with_diacritics, labels=labels, max_len=max_len, device=device
         )

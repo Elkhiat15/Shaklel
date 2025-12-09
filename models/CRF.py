@@ -324,10 +324,10 @@ def train_crf():
     
     
     print("\n1. Preprocessing training data...")
-    preprocess_data(data_type='train', dataset_path=dataset_path, with_labels=True)
+    preprocess_data(data_type='train', dataset_path=dataset_path, diacritized=True)
     
     print("\n2. Preprocessing validation data...")
-    preprocess_data(data_type='val', dataset_path=dataset_path, with_labels=True)
+    preprocess_data(data_type='val', dataset_path=dataset_path, diacritized=True)
     
     # Load training data
     print("\n3. Loading training data...")
@@ -467,7 +467,7 @@ def predict_single_sentence(model, original_sentence):
 def predict_test(model):
     
     # Preprocess test data
-    preprocess_data(data_type='test', dataset_path=dataset_path, with_labels=False)
+    preprocess_data(data_type='test', dataset_path=dataset_path, diacritized=False)
     
     # Load test data
     with open(f'{OUTPUT_BASE}test_without.txt', 'r', encoding='utf-8') as f:

@@ -10,8 +10,7 @@ import os
 
 model_path = 'best_models/bilstm-onehot_best.pth'
 model = load_model(model_path)
-print(f"✓ Model loaded from {model_path}")
-print("\n[PHASE 2/3] Generating Test Set Predictions...")
+print(f"Model loaded from {model_path}")
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 model = model.to(device)
 predict_test_set(model)

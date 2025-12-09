@@ -33,12 +33,12 @@ def train_model(model_type='bilstm', num_layers=5, embedding_size=300, hidden_si
     training_dataloader = create_dataloader(
         data_type='train', max_len=MAX_SENTENCE_LENGTH, batch_size=TRAINING_BATCH_SIZE, 
         dataset_path=DATASET_PATH, char_to_index=char_to_index, labels=labels, 
-        device=device, with_labels=True
+        device=device, diacritized=True
     )
     validation_dataloader = create_dataloader(
         data_type='val', max_len=MAX_SENTENCE_LENGTH, batch_size=VALIDATION_BATCH_SIZE, 
         dataset_path=DATASET_PATH, char_to_index=char_to_index, labels=labels, 
-        device=device, with_labels=True
+        device=device, diacritized=True
     )
 
     # Define model parameters
@@ -79,51 +79,37 @@ def train_model(model_type='bilstm', num_layers=5, embedding_size=300, hidden_si
 
     for epoch in range(num_epochs):
         print(f"\n===== Epoch {epoch+1}/{num_epochs} =====")
-        # train the model for one epoch
         for batch_sequences, batch_labels in tqdm(training_dataloader, desc="Training", leave=False):
-            # zero the gradients
             optimizer.zero_grad()
             outputs = model(batch_sequences) # batch_size * seq_length * output_size
             flat_outputs = outputs.view(-1, outputs.shape[-1])
             flat_labels = batch_labels.view(-1)
-            mask = (flat_labels != 15)
+            mask = (flat_labels != PADDING_LABEL) # ignore the padding label
             loss = criterion(flat_outputs[mask], flat_labels[mask])
-            # backward pass
             loss.backward()
-            # update parameters
             optimizer.step()
 
         last_loss = loss.item()
 
-        # validate the model
         model.eval()
         correct_predictions = 0
         total_predictions = 0
         
         with torch.no_grad():
             for validation_batch_sequences, validation_batch_labels in tqdm(validation_dataloader, desc="Validation", leave=False):
-                # make the model predict
                 outputs = model(validation_batch_sequences) # batch_size * seq_length * output_size
-                # calculate accuracy
-                predicted_labels = outputs.argmax(dim=2)  # Get the index with the maximum probability
-                # ignore the padding index, and the chars like ' ', '؟', ...
+                predicted_labels = outputs.argmax(dim=2) 
                 mask = (validation_batch_labels != PADDING_LABEL)
                 for unwanted_idx in UNWANTED_CHAR_INDICES:
                     mask = mask & (validation_batch_sequences != unwanted_idx)
                 
-                
-                # sum the correct predictions
                 correct_predictions += ((predicted_labels == validation_batch_labels) & mask).sum().item()
-                # sum the total predictions (without the padding index, and the chars like ' ', '؟', ...)
                 total_predictions += mask.sum().item()
 
-        # return the model to train mode
         model.train()
 
-        # decrease the learning rate
         scheduler.step()
 
-        # calculate accuracy of the epoch
         accuracy = correct_predictions / total_predictions
         
         # Calculate DER (Diacritic Error Rate)
