@@ -1,8 +1,8 @@
-numpy
-pandas
+numpy==1.26.4
+pandas==2.3.3
 scikit_learn
-torch
+torch==2.2.2
 TorchCRF
-tqdm
+tqdm==4.67.1
 sklearn_crfsuite
-streamlit
+streamlit==1.52.1
