@@ -324,10 +324,10 @@ def train_crf():
     
     
     print("\n1. Preprocessing training data...")
-    preprocess_data(data_type='train', dataset_path=dataset_path, with_labels=True)
+    preprocess_data(data_type='train', dataset_path=dataset_path, diacritized=True)
     
     print("\n2. Preprocessing validation data...")
-    preprocess_data(data_type='val', dataset_path=dataset_path, with_labels=True)
+    preprocess_data(data_type='val', dataset_path=dataset_path, diacritized=True)
     
     # Load training data
     print("\n3. Loading training data...")
@@ -389,7 +389,9 @@ def train_crf():
     print(f"\nTraining history saved to {log_filename}")
     
     # Save model
-    model.save(crf_model_path)
+    models_dir = os.path.join(OUTPUT_BASE, 'best_models')
+    model_path = os.path.join(models_dir, crf_model_path)
+    model.save(model_path)
     
     print("\n" + "=" * 50)
     print("Training Complete!")
@@ -465,7 +467,7 @@ def predict_single_sentence(model, original_sentence):
 def predict_test(model):
     
     # Preprocess test data
-    preprocess_data(data_type='test', dataset_path=dataset_path, with_labels=False)
+    preprocess_data(data_type='test', dataset_path=dataset_path, diacritized=False)
     
     # Load test data
     with open(f'{OUTPUT_BASE}test_without.txt', 'r', encoding='utf-8') as f:
@@ -514,7 +516,9 @@ def predict_test(model):
 def infer_crf(test_sentence):
     """Infer diacritics for a single sentence using a trained CRF model."""
     # Load model
-    model = CRFModel.load(crf_model_path)
+    models_dir = os.path.join(OUTPUT_BASE, 'best_models')
+    model_path = os.path.join(models_dir, crf_model_path)
+    model = CRFModel.load(model_path)
     
     # Predict diacritics
     predicted_sentence = predict_single_sentence(model, test_sentence)
@@ -528,7 +532,9 @@ def run_crf(option = 1):
     if option==1: # 'test'
         # Test mode: load model and predict on test data
         print("Loading trained model...")
-        model = CRFModel.load(crf_model_path)
+        models_dir = os.path.join(OUTPUT_BASE, 'best_models')
+        model_path = os.path.join(models_dir, crf_model_path)
+        model = CRFModel.load(model_path)
         predict_test(model)
     elif option==2: # 'train'
         # Training mode

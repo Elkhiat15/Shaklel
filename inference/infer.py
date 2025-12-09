@@ -18,40 +18,34 @@ def predict_sentence(model, original_sentence, max_len=400, char_to_index={},
     """
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     
-    # Preprocess the sentence
-    preprocessed_sentence = original_sentence.strip()
-    preprocessed_sentence = _clean_text_lines([preprocessed_sentence])[0]
-    # print(f"1: preprocessed_sentence: {preprocessed_sentence}\n\n")
-    # tokenize the sentence
-    preprocessed_sentence = re.compile(r'[\n\r\t]').sub('', preprocessed_sentence)
-    # print(f"2: preprocessed_sentence: {preprocessed_sentence}\n\n")
+    # Cleaning and Preprocessing 
+    preprocessed_lines = original_sentence.strip()
+    preprocessed_lines = _clean_text_lines([preprocessed_lines])[0]
 
-    preprocessed_sentence = re.compile(r'\s+').sub(' ', preprocessed_sentence)
-    preprocessed_sentence = preprocessed_sentence.strip()
-    # print(f"3: preprocessed_sentence: {preprocessed_sentence}\n\n")
+    # Tokenization
+    preprocessed_lines = re.compile(r'[\n\r\t]').sub('', preprocessed_lines)
 
+    preprocessed_lines = re.compile(r'\s+').sub(' ', preprocessed_lines)
+    preprocessed_lines = preprocessed_lines.strip()
 
     tokenized_sentences = []
 
     # split the line into sentences by dot
-    dot_splitted_list = preprocessed_sentence.split('.')
-    # print(f"1: dot_splitted_list: {dot_splitted_list}\n")
+    splitted_lines = preprocessed_lines.split('.')
 
     # remove last string if empty
-    if dot_splitted_list[-1] == '':
-        dot_splitted_list = dot_splitted_list[:-1]
+    if splitted_lines[-1] == '':
+        splitted_lines = splitted_lines[:-1]
 
-    for dot_splitted in dot_splitted_list:
-        dot_splitted = dot_splitted.strip()
+    for line in splitted_lines:
+        line = line.strip()
         # Split the line into sentences of max_len, without cutting words
-        sentences = textwrap.wrap(dot_splitted, max_len)
-        # print(f"1: sentences: {sentences}\n")
+        sentences = textwrap.wrap(line, max_len)
 
         for sentence in sentences:
             tokenized_sentences.append(sentence)
 
     sentence_sequences = text_to_indices(data=tokenized_sentences, char_to_index=char_to_index, max_len=max_len, device=device)
-    print(f"1: sentence_sequences: {sentence_sequences}\n")
     dataset = TensorDataset(sentence_sequences, sentence_sequences)
 
     dataloader = DataLoader(dataset, batch_size=batch_size)

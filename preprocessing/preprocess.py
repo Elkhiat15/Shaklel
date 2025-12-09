@@ -1,6 +1,8 @@
 import re
 from constants.values import *
  
+
+
 def _clean_text_lines(lines):
     """
     Clean text lines by removing unwanted characters and normalizing whitespace.
@@ -16,6 +18,7 @@ def _clean_text_lines(lines):
     brackets_pattern = re.compile(r'[\[\{\(\]\}\)]')
     slashes_pattern = re.compile(r'[/\\-]')
     special_chars_pattern = re.compile(r'[,»–\';«*\u200f"\\~`]')
+    non_arabic_non_pun = re.compile(r'[^\u0600-\u06FF\s\.\,\!\:\;؟]+')
     whitespace_pattern = re.compile(r'\s+')
     
     cleaned_lines = []
@@ -28,6 +31,8 @@ def _clean_text_lines(lines):
         line = slashes_pattern.sub('', line)
         # Remove other special characters
         line = special_chars_pattern.sub('', line)
+        # Remove non arabic characters
+        line = non_arabic_non_pun.sub('', line)
         # Normalize whitespace
         line = whitespace_pattern.sub(' ', line)
         cleaned_lines.append(line)
@@ -39,7 +44,7 @@ def remove_diacritics(lines):
     diacritics_pattern = re.compile(r'[\u064B-\u065F\u0670\uFE70-\uFE7F]')
     return [diacritics_pattern.sub('', line) for line in lines]
 
-def _preprocess_and_save(lines, data_type, dataset_path='', with_labels=False):
+def _preprocess_and_save(lines, data_type, dataset_path='', diacritized=False):
     """
     Clean text and save to files.
     
@@ -47,7 +52,7 @@ def _preprocess_and_save(lines, data_type, dataset_path='', with_labels=False):
         lines: List of text strings to preprocess
         data_type: Dataset type ('train', 'val', or 'test')
         dataset_path: Path to dataset directory
-        with_labels: If True, save text with diacritics before removing them
+        diacritized: If True, save text with diacritics before removing them
     
     Returns:
         list: Cleaned text strings without diacritics
@@ -56,23 +61,20 @@ def _preprocess_and_save(lines, data_type, dataset_path='', with_labels=False):
     if not lines:
         return lines
     
-    # Save cleaned text with diacritics if needed
-    if with_labels:
+    if diacritized:
         with_file_path = f'{OUTPUT_BASE}{data_type}_with.txt'
         with open(with_file_path, 'a+', encoding='utf-8') as f:
             f.write('\n'.join(lines) + '\n')
     
-    # Remove diacritics
     lines = remove_diacritics(lines)
     
-    # Save cleaned text without diacritics
     without_file_path = f'{OUTPUT_BASE}{data_type}_without.txt'
     with open(without_file_path, 'a+', encoding='utf-8') as f:
         f.write('\n'.join(lines) + '\n')
     
     return lines
 
-def preprocess_data(data_type, limit=None, dataset_path='.', with_labels=True):
+def preprocess_data(data_type, limit=None, dataset_path='.', diacritized=True):
     """
     Read raw data, clean it, and save to output files.
     
@@ -80,7 +82,7 @@ def preprocess_data(data_type, limit=None, dataset_path='.', with_labels=True):
         data_type: Dataset type ('train', 'val', or 'test')
         limit: Maximum number of lines to read (None for all)
         dataset_path: Path to dataset directory
-        with_labels: If True, save intermediate files with diacritics
+        diacritized: If True, save intermediate files with diacritics
     
     Returns:
         list: Preprocessed sentences
@@ -100,4 +102,4 @@ def preprocess_data(data_type, limit=None, dataset_path='.', with_labels=True):
         if limit is not None:
             lines = lines[:limit]
         
-        return _preprocess_and_save(lines, data_type, dataset_path, with_labels=with_labels)
+        return _preprocess_and_save(lines, data_type, dataset_path, diacritized=diacritized)

@@ -12,7 +12,7 @@ def predict_test_set(model):
     test_dataloader = create_dataloader(
         data_type='test', max_len=MAX_SENTENCE_LENGTH, batch_size=VALIDATION_BATCH_SIZE, 
         dataset_path=DATASET_PATH, char_to_index=char_to_index, labels=labels, 
-        device=device, with_labels=False
+        device=device, diacritized=False
     )
 
     # Create output directory and open csv file to write the predictions
@@ -27,14 +27,11 @@ def predict_test_set(model):
         model.eval()
         for test_batch_sequences, _ in test_dataloader:
             outputs = model(test_batch_sequences) # batch_size * seq_length * output_size
-            # Calculate accuracy
-            batch_predicted_labels = outputs.argmax(dim=2)  # Get the index with the maximum probability
+            batch_predicted_labels = outputs.argmax(dim=2)  
             mask = (test_batch_sequences != PADDING_CHAR)
             for unwanted_idx in UNWANTED_CHAR_INDICES:
                 mask = mask & (test_batch_sequences != unwanted_idx)
             batch_predicted_labels = batch_predicted_labels[mask]
-
-            # extend these predictions to the predicted_labels list
             predicted_labels.extend(batch_predicted_labels.tolist())
 
         print('predicted_labels length: ', len(predicted_labels))

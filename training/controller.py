@@ -1,7 +1,6 @@
 
 from constants.values import *
 from training.train import train_model, load_model
-from inference.infer import predict_sentence
 from testing.test import predict_test_set
 import torch
 
@@ -29,7 +28,7 @@ def run_pipeline(model_type='bilstm', num_layers=5, embedding_size=300, hidden_s
     
     # Training phase
     if train:
-        print("\n[PHASE 1/3] Training Model...")
+        print("\nTraining Model...")
         model, training_history = train_model(
             model_type=model_type,
             num_layers=num_layers,
@@ -48,7 +47,7 @@ def run_pipeline(model_type='bilstm', num_layers=5, embedding_size=300, hidden_s
         print(f"  Final DER: {training_history[-1]['val_der']:.6f}")
     else:
         # Load existing model
-        print("\n[PHASE 1/3] Loading Existing Model...")
+        print("\nLoading Existing Model...")
         models_dir = os.path.join(OUTPUT_BASE, 'best_models')
         model_path = os.path.join(models_dir, f"{model_type}_best.pth")
         if not os.path.exists(model_path):
@@ -64,14 +63,12 @@ def run_pipeline(model_type='bilstm', num_layers=5, embedding_size=300, hidden_s
     
     # Test set prediction phase
     if test:
-        print("\n[PHASE 2/3] Generating Test Set Predictions...")
+        print("\nGenerating Test Set Predictions...")
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         model = model.to(device)
         predict_test_set(model)
         submission_path = os.path.join(OUTPUT_PATH, 'submission.csv')
         print(f"✓ Test predictions saved to {submission_path}")
-    else:
-        print("\n[PHASE 2/3] Skipping test set predictions...")
     
     
     print("\n" + "="*80)
