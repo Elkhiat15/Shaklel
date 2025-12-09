@@ -389,7 +389,9 @@ def train_crf():
     print(f"\nTraining history saved to {log_filename}")
     
     # Save model
-    model.save(crf_model_path)
+    models_dir = os.path.join(OUTPUT_BASE, 'best_models')
+    model_path = os.path.join(models_dir, crf_model_path)
+    model.save(model_path)
     
     print("\n" + "=" * 50)
     print("Training Complete!")
@@ -514,7 +516,9 @@ def predict_test(model):
 def infer_crf(test_sentence):
     """Infer diacritics for a single sentence using a trained CRF model."""
     # Load model
-    model = CRFModel.load(crf_model_path)
+    models_dir = os.path.join(OUTPUT_BASE, 'best_models')
+    model_path = os.path.join(models_dir, crf_model_path)
+    model = CRFModel.load(model_path)
     
     # Predict diacritics
     predicted_sentence = predict_single_sentence(model, test_sentence)
@@ -528,7 +532,9 @@ def run_crf(option = 1):
     if option==1: # 'test'
         # Test mode: load model and predict on test data
         print("Loading trained model...")
-        model = CRFModel.load(crf_model_path)
+        models_dir = os.path.join(OUTPUT_BASE, 'best_models')
+        model_path = os.path.join(models_dir, crf_model_path)
+        model = CRFModel.load(model_path)
         predict_test(model)
     elif option==2: # 'train'
         # Training mode
