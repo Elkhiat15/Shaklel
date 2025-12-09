@@ -30,6 +30,7 @@ OUTPUT_PATH = os.path.join(OUTPUT_BASE, 'output/')
 SHADDA_UNICODE = 1617
 NO_DIACRITIC_LABEL = 14
 PADDING_LABEL = 15
+PADDING_CHAR = 0
 
 with open(os.path.join(UTILS_PATH, 'diacritic2id.pickle'), 'rb') as f:
     diac2id = pickle.load(f)
@@ -42,13 +43,12 @@ with open(os.path.join(UTILS_PATH, 'arabic_letters.pickle'), 'rb') as f:
 # Build character vocabulary
 SPECIAL_CHARS = ['؟', '،', '!', ' ', '؛', ':', '.']
 all_chars = sorted(list(arabic_letters)) + SPECIAL_CHARS
-
 char_to_index = {char: idx + 1 for idx, char in enumerate(all_chars)}
 index_to_char = {idx + 1: char for idx, char in enumerate(all_chars)}
-
 # Define unwanted characters (punctuation that should not receive diacritics)
 UNWANTED_CHARS = {'؟', '،', '!', ' ', '؛', ':', '.'}
 UNWANTED_CHAR_INDICES = {char_to_index[char] for char in UNWANTED_CHARS if char in char_to_index}
+
 
 # Create labels dictionary: diacritic unicode -> label index
 labels = {}

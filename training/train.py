@@ -99,9 +99,6 @@ def train_model(model_type='bilstm', num_layers=5, embedding_size=300, hidden_si
         model.eval()
         correct_predictions = 0
         total_predictions = 0
-        all_predictions = []
-        all_targets = []
-        all_masks = []
         
         with torch.no_grad():
             for validation_batch_sequences, validation_batch_labels in tqdm(validation_dataloader, desc="Validation", leave=False):
@@ -114,10 +111,6 @@ def train_model(model_type='bilstm', num_layers=5, embedding_size=300, hidden_si
                 for unwanted_idx in UNWANTED_CHAR_INDICES:
                     mask = mask & (validation_batch_sequences != unwanted_idx)
                 
-                # Store for WER calculation
-                all_predictions.append(predicted_labels)
-                all_targets.append(validation_batch_labels)
-                all_masks.append(mask)
                 
                 # sum the correct predictions
                 correct_predictions += ((predicted_labels == validation_batch_labels) & mask).sum().item()
@@ -135,11 +128,6 @@ def train_model(model_type='bilstm', num_layers=5, embedding_size=300, hidden_si
         
         # Calculate DER (Diacritic Error Rate)
         val_der = 1.0 - accuracy
-        
-        # Calculate WER (Word Error Rate)
-        all_predictions = torch.cat(all_predictions, dim=0)
-        all_targets = torch.cat(all_targets, dim=0)
-        all_masks = torch.cat(all_masks, dim=0)
 
         print(f'Epoch {epoch + 1}/{num_epochs}, Loss: {last_loss:.7f}, Accuracy: {accuracy * 100:.3f}%, DER: {val_der:.6f}')
         
