@@ -1,6 +1,6 @@
 
 import torch
-from testing.test import predict_test_set
+from testing_module.test import predict_test_set
 from inference.infer import load_model
 from constants.values import *
 
@@ -8,7 +8,7 @@ from constants.values import *
 import pandas as pd
 import os
 
-model_path = 'best_models/bilstm-onehot_best.pth'
+model_path = 'best_models/bilstm_best.pth'
 model = load_model(model_path)
 print(f"Model loaded from {model_path}")
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
