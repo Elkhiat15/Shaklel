@@ -29,7 +29,7 @@ def predict_test_set(model):
             outputs = model(test_batch_sequences) # batch_size * seq_length * output_size
             # Calculate accuracy
             batch_predicted_labels = outputs.argmax(dim=2)  # Get the index with the maximum probability
-            mask = (test_batch_sequences != 0)
+            mask = (test_batch_sequences != PADDING_CHAR)
             for unwanted_idx in UNWANTED_CHAR_INDICES:
                 mask = mask & (test_batch_sequences != unwanted_idx)
             batch_predicted_labels = batch_predicted_labels[mask]
